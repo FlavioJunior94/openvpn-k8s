@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openvpn
+  namespace: default
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: openvpn
+  template:
+    metadata:
+      labels:
+        app: openvpn
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: openvpn
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: openvpn
+        image: kylemanna/openvpn:latest
+        ports:
+        - containerPort: 1194
+          protocol: UDP
+        volumeMounts:
+        - name: config
+          mountPath: /etc/openvpn
+        - name: certs
+          mountPath: /etc/openvpn/certs
+        env:
+        - name: OVPN_SERVER_URL
+          value: "udp://$(PUBLIC_IP):1194"
+        command: ["/usr/local/bin/ovpn_run"]
+      volumes:
+      - name: config
+        configMap:
+          name: openvpn-config
+      - name: certs
+        secret:
+          secretName: openvpn-certs

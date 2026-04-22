@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openvpn-config
+  namespace: default
+data:
+  openvpn.conf: |
+    port 1194
+    proto udp
+    dev tun
+    ca /etc/openvpn/certs/ca.crt
+    cert /etc/openvpn/certs/server.crt
+    key /etc/openvpn/certs/server.key
+    dh /etc/openvpn/certs/dh.pem
+    server 10.8.0.0 255.255.255.0
+    ifconfig-pool-persist ipp.txt
+    push "redirect-gateway def1 bypass-dhcp"
+    push "dhcp-option DNS 8.8.8.8"
+    push "dhcp-option DNS 8.8.4.4"
+    keepalive 10 120
+    cipher AES-256-CBC
+    user nobody
+    group nogroup
+    persist-key
+    persist-tun
+    status openvpn-status.log
+    verb 3
+    # Filtragem: apenas rotear para ranges permitidos (exemplo)
+    # Nota: ajuste ALLOWED_RANGES no variables.env
+    route 192.168.1.0 255.255.255.0
+    route 10.0.0.0 255.0.0.0
+  client-config-dir: /etc/openvpn/ccd
+  ccd-default: |
+    iroute 192.168.1.0 255.255.255.0
+    iroute 10.0.0.0 255.0.0.0

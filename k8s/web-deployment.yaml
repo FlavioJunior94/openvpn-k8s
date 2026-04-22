@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-app
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: web-app
+  template:
+    metadata:
+      labels:
+        app: web-app
+    spec:
+      containers:
+      - name: web
+        image: your-registry/web-app:latest  # Build e push primeiro
+        ports:
+        - containerPort: 8080
+        volumeMounts:
+        - name: certs
+          mountPath: /app/certs
+        - name: users
+          mountPath: /app
+        env:
+        - name: PUBLIC_IP
+          value: "$(PUBLIC_IP)"
+      volumes:
+      - name: certs
+        persistentVolumeClaim:
+          claimName: certs-pvc
+      - name: users
+        configMap:
+          name: users-config
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: certs-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-service
+spec:
+  selector:
+    app: web-app
+  ports:
+  - port: 8080
+    targetPort: 8080
+  type: ClusterIP  # Ou LoadBalancer se externo

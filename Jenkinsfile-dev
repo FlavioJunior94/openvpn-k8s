@@ -1,0 +1,52 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_IMAGE = 'your-registry/vpn-web-app'
+        K8S_NAMESPACE = 'dev'
+        DOCKER_TAG = "${env.BUILD_NUMBER}-dev"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    sh "docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} web/"
+                }
+            }
+        }
+
+        stage('Deploy to Dev Kubernetes') {
+            steps {
+                script {
+                    sh "kubectl apply -f k8s/ -n ${K8S_NAMESPACE}"
+                    sh "kubectl set image deployment/web-app web=${DOCKER_IMAGE}:${DOCKER_TAG} -n ${K8S_NAMESPACE}"
+                    sh "kubectl rollout status deployment/web-app -n ${K8S_NAMESPACE}"
+                }
+            }
+        }
+
+        stage('Test Dev') {
+            steps {
+                script {
+                    sh "kubectl run test-pod --image=busybox --rm -i --restart=Never -- wget --spider --timeout=10 http://web-service:8080 -n ${K8S_NAMESPACE}"
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh "docker rmi ${DOCKER_IMAGE}:${DOCKER_TAG} || true"
+        }
+        failure {
+            echo 'Dev pipeline failed'
+        }
+    }
+}
