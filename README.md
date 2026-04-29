@@ -11,7 +11,7 @@ Este projeto configura um servidor OpenVPN em um cluster Kubernetes com 3 pods/n
 - `variables.env`: Variáveis de configuração.
 
 ## Setup Inicial
-1. Edite `variables.env` com seus IPs e configurações.
+1. Copie `variables.env.example` para `variables.env` e edite com seus IPs e configurações.
 2. Para desenvolvimento: use Minikube ou Kind para emular 3 nodes.
 3. Para produção: implante em 3 VMs on-premises dentro da sua empresa.
 4. O padrão do projeto usa `1194 UDP` para OpenVPN, mas você pode ajustar `VPN_PORT` em `variables.env` conforme as regras de rede.
